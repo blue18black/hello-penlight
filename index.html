@@ -221,6 +221,14 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 }
 
 #game.paused *{animation-play-state:paused!important}
+/* スマホ:画面の左下・右下を押しても色が変わる(目印は出さない)。カンペ・ペンライトのボタン・一時停止はこの上に重なり、そちらが優先される */
+.tap,.touch-help{display:none}
+@media (pointer:coarse){
+  .touch-help{display:list-item;list-style:none}
+  .tap{display:block;position:absolute;z-index:5;bottom:0;width:50%;height:42%;touch-action:none}
+  .tap.c{left:0} .tap.b{right:0}
+  .pl-game{pointer-events:none} .pl-game .pl-panel{pointer-events:auto} /* ボタンのすぐそばを押しても、となりの範囲は反応させない */
+}
 /* カンペ */
 .kanpe-btn{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
   border:2px solid rgba(255,255,255,.85);background:#f7f3e8;color:#222;border-radius:12px;padding:8px 14px 7px;
@@ -364,6 +372,7 @@ body:not(.g3d) #view3d{display:none}
         <ul>
           <li><span class="gCount"></span>人のメンバーが1人ずつ登場。衣装の色に合わせると次の人が来ます</li>
           <li><b>B</b>:次の色へ / <b>C</b>:前の色へ(全<span class="gColors"></span>色。公式サイトのプロフィール順)</li>
+          <li class="touch-help">ゲーム中は画面の<b>右下</b>で次の色、<b>左下</b>で前の色にもできます</li>
           <li><b>A</b>を2回連続で押す:今の色をメモリー。<b>A</b>を1回押す:メモリーした色を呼び出し</li>
           <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
           <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません。むずかしいでは使えません)</li>
@@ -410,6 +419,8 @@ body:not(.g3d) #view3d{display:none}
       <div class="kanpe-grid" id="kanpeGrid"></div>
     </div>
   </div>
+  <div class="tap c" data-k="C"></div>
+  <div class="tap b" data-k="B"></div>
   <button class="kanpe-btn" id="kanpeBtn">カンペ<small>押している間 表示</small></button>
   <div class="hud">
     <div class="count"><b id="hudNo">0</b> / <span class="gCount"></span></div>
@@ -429,6 +440,7 @@ body:not(.g3d) #view3d{display:none}
         <h3>操作方法</h3>
         <ul>
           <li><b>B</b>:次の色へ / <b>C</b>:前の色へ</li>
+          <li class="touch-help">画面の<b>右下</b>:次の色へ / <b>左下</b>:前の色へ</li>
           <li><b>A</b>を2回連続:今の色をメモリー / <b>A</b>を1回:メモリーした色を呼び出し</li>
           <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
           <li class="kp-help">左下の<b>カンペ</b>を押している間、色の順番を表示</li>
@@ -1027,6 +1039,13 @@ function kanpe(on){
   b.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ b.setPointerCapture(e.pointerId); }catch(_){} kanpe(true); });
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t, ()=>kanpe(false)));
 })();
+
+/* ================= 画面の左下・右下(スマホ) ================= */
+document.querySelectorAll('.tap').forEach(z=>{
+  const k = z.dataset.k; z.addEventListener('contextmenu', e=>e.preventDefault());
+  z.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ z.setPointerCapture(e.pointerId); }catch(_){} plGame.down(k); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>z.addEventListener(t, ()=>plGame.up(k)));
+});
 
 /* ================= 一時停止 ================= */
 function pauseGame(){
