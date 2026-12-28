@@ -18,7 +18,7 @@ await new Promise((r) => setTimeout(r, 1500));
 // zoom=ペンライトの大きさ、tip=先の位置(中心から)、a=かたむき。まるく切られる端末のために、控えめな大きさも作る
 const draw = (w, h, zoom, tip, a, title) => page.evaluate(async (w, h, zoom, tip, a, title) => {
   const n = Math.max(w, 1024), m = Math.round(n * h / w);
-  const T = await import("three"), L = LIVE, r = L.renderer; r.setAnimationLoop(null); r.setPixelRatio(1); r.setSize(n, m, false); await document.fonts.load('800 100px "M PLUS Rounded 1c"', 'メンカラ・チェンジ!ハロプロver.');
+  const T = await import("three"), L = LIVE, r = L.renderer; r.setAnimationLoop(null); r.setPixelRatio(1); r.setSize(n, m, false); await document.fonts.load('800 100px "M PLUS Rounded 1c"', 'メンカラチェンジ!ハロプロver.');
   L.people.update(0, L.camera);
   const cam = new T.PerspectiveCamera(title ? 22 : 30, n / m, .1, 120); cam.position.set(0, 3, -4); cam.lookAt(1, 4.2, -20); cam.updateMatrixWorld();
   /* 背景は客席。明るくぼかして、主役のペンライトを目立たせる */
@@ -30,7 +30,7 @@ const draw = (w, h, zoom, tip, a, title) => page.evaluate(async (w, h, zoom, tip
   const pen = L.pens[0], hs = pen.g.parent, c2 = new T.PerspectiveCamera(20, n / m, 100, 6000), len = (pen.y0 + 480) * zoom; c2.position.z = m / 2 / Math.tan(Math.PI / 18);
   if (title) { // 題名。白いふちと影で、にぎやかな背景でも読めるようにする
     y.globalCompositeOperation = "source-over"; y.textAlign = "center"; y.lineJoin = "round";
-    for (const [t, x, yy, f] of [["メンカラ・", 430, 235, 150], ["チェンジ!", 430, 400, 150], ["ハロプロver.", 430, 520, 74]]) {
+    for (const [t, x, yy, f] of [["メンカラ", 430, 235, 150], ["チェンジ!", 430, 400, 150], ["ハロプロver.", 430, 520, 74]]) {
       y.font = `800 ${f}px "M PLUS Rounded 1c"`; const l = y.measureText(t).width, g = y.createLinearGradient(x - l / 2, 0, x + l / 2, 0); ["#ff2020", "#ff1f8f", "#ff8a00", "#12b83a", "#0a8fe8", "#8a2bff"].forEach((c, i) => g.addColorStop(i / 5, c));
       y.shadowColor = "rgba(20,0,50,.75)"; y.shadowBlur = 18; y.shadowOffsetY = 6; y.lineWidth = f * .17; y.strokeStyle = "#fff"; y.strokeText(t, x, yy); y.shadowColor = "transparent"; y.fillStyle = g; y.fillText(t, x, yy);
     }

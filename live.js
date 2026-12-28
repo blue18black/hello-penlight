@@ -375,7 +375,7 @@ const api = {
   /* ペンライトの色の並びが入れかわった時 */
   palette() { PAL.splice(0, PAL.length, ...palette()); fans.forEach(f => { f.i = f.to = Math.floor(Math.random() * PAL.length); f.mem = Math.floor(Math.random() * PAL.length); f.over = 0; f.t = Infinity; f.set(PAL[f.i]); }); },
   title() { homeM = []; api.home(); titleOn = true; guest.object.visible = false; mix(); lightTo = .3; },
-  home(members) { titleOn = false; if (members) { if (homeM !== members) homeI = 0; homeM = members; } mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeT = 0; guest.object.rotation.y = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラ・チェンジ！'); lift.position.y = TOP - .03; guest.object.visible = innerWidth > 1000; homeMember(true); },
+  home(members) { titleOn = false; if (members) { if (homeM !== members) homeI = 0; homeM = members; } mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeT = 0; guest.object.rotation.y = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; guest.object.visible = innerWidth > 1000; homeMember(true); },
   /* 公演で初めて映る物も、読み込み中に一度描いておく。STARTの直後に止まらないように */
   warm() {
     const seen = [], all = s => s.traverse(o => { seen.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); all(scene); all(hs); mode3 = 'game'; view = null; size(); aim(0);

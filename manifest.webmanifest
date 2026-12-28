@@ -1,7 +1,7 @@
 {
   "id": "/hello-penlight/",
-  "name": "メンカラ・チェンジ! ハロプロver.",
-  "short_name": "メンカラ・チェンジ",
+  "name": "メンカラチェンジ! ハロプロver.",
+  "short_name": "メンカラチェンジ",
   "description": "ステージに登場するハロプロメンバーのメンカラに、ペンライトの色を素早く合わせるゲーム。",
   "lang": "ja",
   "start_url": "./",
