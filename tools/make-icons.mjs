@@ -1,4 +1,4 @@
-// アプリのアイコン(images/app/)を、ゲームの3Dの客席と手元のペンライトから作る。
+// アプリのアイコン(images/app/)と、LINE などでリンクを送ったときの絵(images/card.jpg)を、ゲームの3Dの客席と手元のペンライトから作る。
 // 使い方: npm i --no-save puppeteer-core のあと、 node tools/make-icons.mjs [Chromeの場所]
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,30 +11,39 @@ const page = await browser.newPage();
 await page.setViewport({ width: 1024, height: 1024 });
 await page.goto(pathToFileURL(join(root, "index.html")).href);
 await page.waitForFunction("live3d", { timeout: 60000 });
-await page.addStyleTag({ content: "#plGame .pl-tube{height:260px!important}" });
+await page.addStyleTag({ content: "#plGame .pl-tube{height:480px!important}" });
 await page.evaluate(() => { show("game"); plGame.set(COLORS.findIndex((c) => c.h === "#da1884")); }); // ホットピンク
 await new Promise((r) => setTimeout(r, 1500));
 
-// zoom=ペンライトの大きさ、tip=先の位置(中心から)。まるく切られる端末のために、控えめな大きさも作る
-const draw = (size, zoom, tip) => page.evaluate(async (size, zoom, tip) => {
-  const T = await import("three"), L = LIVE, r = L.renderer; r.setAnimationLoop(null); r.setPixelRatio(1);
+// zoom=ペンライトの大きさ、tip=先の位置(中心から)、a=かたむき。まるく切られる端末のために、控えめな大きさも作る
+const draw = (w, h, zoom, tip, a, title) => page.evaluate(async (w, h, zoom, tip, a, title) => {
+  const n = Math.max(w, 1024), m = Math.round(n * h / w);
+  const T = await import("three"), L = LIVE, r = L.renderer; r.setAnimationLoop(null); r.setPixelRatio(1); r.setSize(n, m, false); await document.fonts.load('800 100px "M PLUS Rounded 1c"', 'メンカラ・チェンジ!ハロプロver.');
   L.people.update(0, L.camera);
-  const cam = new T.PerspectiveCamera(30, 1, .1, 120); cam.position.set(0, 3, -4); cam.lookAt(1, 4.2, -20); cam.updateMatrixWorld();
+  const cam = new T.PerspectiveCamera(title ? 22 : 30, n / m, .1, 120); cam.position.set(0, 3, -4); cam.lookAt(1, 4.2, -20); cam.updateMatrixWorld();
   /* 背景は客席。明るくぼかして、主役のペンライトを目立たせる */
   r.clear(); r.render(L.scene, cam);
-  const n = 1024, b = document.createElement("canvas"); b.width = b.height = n; const y = b.getContext("2d");
-  y.filter = "blur(4px) brightness(1.9) saturate(1.5)"; y.drawImage(r.domElement, -12, -12, n + 24, n + 24); y.filter = "none";
-  const glow = (x0, y0, r0, col, op) => { const g = y.createRadialGradient(x0, y0, 0, x0, y0, r0); g.addColorStop(0, col); g.addColorStop(1, "transparent"); y.globalCompositeOperation = op; y.fillStyle = g; y.fillRect(0, 0, n, n); };
-  glow(n * .7, n * .28, n * .85, "rgba(255,70,190,.75)", "screen"); glow(n * .1, n * .95, n * .8, "rgba(110,60,255,.6)", "screen");
-  const pen = L.pens[0], hs = pen.g.parent, c2 = new T.PerspectiveCamera(20, 1, 100, 6000), len = (pen.y0 + 260) * zoom, a = .42; c2.position.z = n / 2 / Math.tan(Math.PI / 18);
+  const b = document.createElement("canvas"); b.width = n; b.height = m; const y = b.getContext("2d");
+  y.filter = "blur(4px) brightness(1.9) saturate(1.5)"; y.drawImage(r.domElement, -12, -12, n + 24, m + 24); y.filter = "none";
+  const glow = (x0, y0, r0, col, op) => { const g = y.createRadialGradient(x0, y0, 0, x0, y0, r0); g.addColorStop(0, col); g.addColorStop(1, "transparent"); y.globalCompositeOperation = op; y.fillStyle = g; y.fillRect(0, 0, n, m); };
+  glow(n * .7, m * .28, n * .85, "rgba(255,70,190,.75)", "screen"); glow(n * .1, m * .95, n * .8, "rgba(110,60,255,.6)", "screen");
+  const pen = L.pens[0], hs = pen.g.parent, c2 = new T.PerspectiveCamera(20, n / m, 100, 6000), len = (pen.y0 + 480) * zoom; c2.position.z = m / 2 / Math.tan(Math.PI / 18);
+  if (title) { // 題名。白いふちと影で、にぎやかな背景でも読めるようにする
+    y.globalCompositeOperation = "source-over"; y.textAlign = "center"; y.lineJoin = "round";
+    for (const [t, x, yy, f] of [["メンカラ・", 430, 235, 150], ["チェンジ!", 430, 400, 150], ["ハロプロver.", 430, 520, 74]]) {
+      y.font = `800 ${f}px "M PLUS Rounded 1c"`; const l = y.measureText(t).width, g = y.createLinearGradient(x - l / 2, 0, x + l / 2, 0); ["#ff2020", "#ff1f8f", "#ff8a00", "#12b83a", "#0a8fe8", "#8a2bff"].forEach((c, i) => g.addColorStop(i / 5, c));
+      y.shadowColor = "rgba(20,0,50,.75)"; y.shadowBlur = 18; y.shadowOffsetY = 6; y.lineWidth = f * .17; y.strokeStyle = "#fff"; y.strokeText(t, x, yy); y.shadowColor = "transparent"; y.fillStyle = g; y.fillText(t, x, yy);
+    }
+  }
   hs.background = new T.CanvasTexture(b); hs.background.colorSpace = T.SRGBColorSpace;
   pen.lk = null; pen.label("", "", false); pen.u.uC.value.set(1, .16, .6); // 小さくても光って見えるように、少し明るいピンク
   L.pens[1].g.visible = false; pen.g.visible = true; pen.g.rotation.z = -a; pen.g.scale.setScalar(zoom); pen.g.position.set(tip[0] - Math.sin(a) * len, tip[1] - Math.cos(a) * len, 0);
   r.clear(); r.render(hs, c2);
-  const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(r.domElement, 0, 0, size, size);
-  return c.toDataURL("image/png").split(",")[1];
-}, size, zoom, tip);
-const big = [2.15, [290, 415]], small = [1.6, [190, 310]];
-for (const [name, size, [zoom, tip]] of [["192", 192, big], ["512", 512, big], ["round", 512, small], ["apple", 180, big]])
-  await writeFile(join(root, "images", "app", `${name}.png`), Buffer.from(await draw(size, zoom, tip), "base64"));
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(r.domElement, 0, 0, w, h);
+  return c.toDataURL(title ? "image/jpeg" : "image/png", .88).split(",")[1];
+}, w, h, zoom, tip, a, title);
+const big = [1.6, [335, 425], .6], small = [1.22, [235, 320], .6];
+const out = (name, data) => writeFile(join(root, "images", name), Buffer.from(data, "base64"));
+for (const [name, size, look] of [["192", 192, big], ["512", 512, big], ["round", 512, small], ["apple", 180, big]]) await out(`app/${name}.png`, await draw(size, size, ...look));
+await out("card.jpg", await draw(1200, 630, 1.08, [500, 262], .42, true));
 await browser.close();
