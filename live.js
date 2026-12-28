@@ -209,7 +209,7 @@ function dance(b, t, p) {
   set(1, m(0), m(1), m(2), V3(1, -.7, -.2));
 }
 /* 顔の前につける、アー写の額ぶち。ふちはメンカラ、写真は照明の影響を受けない */
-const photoTex = new Map(), PS = 512, FRAME = 1.24; // FRAME=額ぶちの半分の幅(頭の半径の何倍か)
+const photoTex = new Map(), PS = 600, FRAME = 1.24; // FRAME=額ぶちの半分の幅(頭の半径の何倍か)
 function photoOf(m) {
   const key = m.img || m.name || ''; if (photoTex.has(key)) return photoTex.get(key);
   const t = tex(PS, PS, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, PS, PS);
@@ -220,6 +220,8 @@ function photoOf(m) {
 function addPhoto(p, m) {
   const R = p.D.R, a = R * FRAME, g = new THREE.Group(), slab = (s, d, c) => { const k = s * .1, q = new THREE.Shape(); q.moveTo(-s + k, -s); q.lineTo(s - k, -s); q.quadraticCurveTo(s, -s, s, -s + k); q.lineTo(s, s - k); q.quadraticCurveTo(s, s, s - k, s); q.lineTo(-s + k, s); q.quadraticCurveTo(-s, s, -s, s - k); q.lineTo(-s, -s + k); q.quadraticCurveTo(-s, -s, -s + k, -s); return new THREE.Mesh(new THREE.ExtrudeGeometry(q, { depth:d, bevelEnabled:false }), flat(c, { fog:false })); };
   p.rim = slab(a * 1.1, R * .1, 0xffffff); const mat = slab(a * 1.02, R * .02, 0xffffff), pic = new THREE.Mesh(new THREE.PlaneGeometry(a * 1.94, a * 1.94), flat(0xffffff, { fog:false, map:photoOf(m) }));
+  /* 縮小して映しても写真がぼけないように、1段こまかい絵を使う */
+  pic.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,-.8);'); };
   mat.position.z = R * .1; pic.position.z = R * .13; g.add(p.rim, mat, pic); p.pic = pic.material; p.frame = g;
   g.position.set(0, R * .8, R * 1.16); p.bones[4].add(g);
 }

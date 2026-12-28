@@ -1092,15 +1092,18 @@ try{
   const THREE = await import('three'), { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const L = Live(THREE, { RoomEnvironment }), el = L.renderer.domElement; clearTimeout(wait3d); // ここまで来れば3Dは使える
   document.body.prepend(el);
-  let last = performance.now(), slow = 0, tier = 0;
-  const ratio = () => Math.min(devicePixelRatio, 2) * [1, .75, .55, .42][tier];
+  let last = performance.now(), slow = 0, fast = 0, tier = 0, upAt = 0, tries = 0;
+  const ratio = () => Math.max(tier<3 ? .75 : .5, Math.min(devicePixelRatio, 2) * [1, .85, .7, .5][tier]);
   L.renderer.setPixelRatio(ratio());
   const st = { get paused(){ return current==='game' && !!G.paused; }, get screen(){ return current; }, get pl(){ return current==='game' ? plGame : plHome; }, get easy(){ return mode==='easy'; }, get beat(){ return bgm.beat; }, get bpm(){ return bgm.bpm; }, get live(){ return current==='game' && (G.phase==='cleared' || G.phase==='done'); } };
   const loop = () => {
     const n = performance.now(), raw = n - last; last = n;
     const busy = L.frame(Math.min(.05, raw/1000), st);
-    /* 重い時は画質を下げて、なめらかさを優先する */
-    if(!document.hidden && !busy && raw < 400){ slow = raw > 23 ? slow+1 : Math.max(0, slow-2); if(slow > 45 && tier < 3){ tier++; slow = -30; L.renderer.setPixelRatio(ratio()); } }
+    /* 重い時は画質を下げる。ただしアー写が見えなくならないように、いちばん下の段はとても重い時だけ使う。
+       軽い状態が続いたら元の画質へ戻す。戻してすぐまた重くなることが3回あったら、もう戻さない */
+    if(!document.hidden && !busy && raw < 400){ slow = raw > (tier<2 ? 23 : 40) ? slow+1 : Math.max(0, slow-2); fast = raw < 20 ? fast+1 : Math.max(0, fast-5);
+      if(slow > 45 && tier < 3){ tier++; slow = -30; fast = 0; if(n - upAt < 8000) tries++; L.renderer.setPixelRatio(ratio()); }
+      else if(fast > 240 && tier > 0 && tries < 3){ tier--; slow = -30; fast = 0; upAt = n; L.renderer.setPixelRatio(ratio()); } }
     /* 公演の途中では切り替えない */
     if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d'); if(group) L.palette(); if(current==='title') L.title(); else L.home(roster); if(startWait) startGame(); }
   };
