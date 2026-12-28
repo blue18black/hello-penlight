@@ -3,7 +3,7 @@
 ステージに登場するハロー!プロジェクトのメンバーのメンカラに、ペンライトの色を素早く合わせる3Dゲームです。
 「メンカラ・チェンジ!」(penlight)をもとにしています。個人が作った非公式のファンゲームです。
 
-**▶ [ブラウザで遊ぶ](https://blue18black.github.io/hello-penlight/)**
+https://blue18black.github.io/hello-penlight/
 
 ## 遊び方
 
