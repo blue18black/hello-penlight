@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>メンカラ・チェンジ! ハロプロver.</title>
 <meta name="description" content="ステージに登場するハロプロメンバーのメンカラに、ペンライトの色を素早く合わせるゲーム">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="theme-color" content="#07060d">
+<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="メンカラ・チェンジ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{
   --ui:1; /* 大きいモニター用の拡大率(JSで設定) */
@@ -332,6 +335,8 @@ body:not(.g3d) #view3d{display:none}
 .g3d .overlay.end{align-items:flex-end;padding-bottom:12vh} /* 並んだメンバーに文字を重ねない */
 .g3d .card{background:rgba(12,9,26,.62)}
 .g3d .hud .who,.g3d .hud .timer,.g3d .hud .count{text-shadow:0 0 8px #000,0 1px 3px #000}
+/* 全画面で開いた時に、上の時計やカメラの穴と重ならないようにする */
+#title .wrap,#home .wrap,#result .wrap{padding-top:max(28px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 16px))}
 </style>
 </head>
 <body class="g3d">
@@ -1095,6 +1100,27 @@ window.addEventListener('keyup', e=>{
   const k = KEYMAP[e.code]; const p = activePl();
   if(!k || !p) return; e.preventDefault(); p.up(k);
 });
+/* ================= 全画面とダウンロード ================= */
+/* スマホで、ブラウザの上の帯を隠して全画面にする。押したときにしか始められない決まりなので、画面を押したときに頼む。
+   iPhone の Safari は対応していないことがある。そのときは何も起きない(ホーム画面に追加すれば全画面になる) */
+(()=>{
+  const page = document.documentElement;
+  if(/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent)) return; // アプリの中で開いた画面では、表示が乱れることがあるので使わない
+  if(!page.requestFullscreen || !matchMedia('(pointer:coarse)').matches) return;
+  addEventListener('click', e=>{
+    if(document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches) return;
+    if(e.target.closest('a') || (current==='game' && !G.paused && G.running)) return; // 遊んでいる間は、じゃまをしない
+    page.requestFullscreen({ navigationUI:'hide' }).catch(()=>{});
+  });
+})();
+/* ブラウザのメニューからダウンロード(ホーム画面に追加)できるようにする。画面には何も出さない */
+if('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(()=>navigator.serviceWorker.ready).then(reg=>{
+    /* アプリとして開いた時だけ、全グループの写真と曲も端末に残す。ブラウザで遊ぶ人の通信量は増やさない */
+    if(!(navigator.standalone || matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches) || document.fullscreenElement) return;
+    reg.active.postMessage({ save:[...GROUPS.flatMap(g=>[`data/photos/${g.id}.js`, g.image]).filter(Boolean), ...Object.values(SONGS).map(s=>s.src), 'images/app/192.png', 'manifest.webmanifest'] });
+  }).catch(e=>console.warn('ダウンロードの準備ができませんでした', e));
+}
 // ダブルタップズーム防止(iOS)
 document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
 </script>
