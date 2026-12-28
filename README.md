@@ -78,7 +78,7 @@ node scripts/update-members.mjs
 | `data/photos/` | グループごとのアー写(自動で作られる) |
 | `images/groups/` | タイトル画面のグループ写真(自動で作られる) |
 | `sw.js` / `manifest.webmanifest` | ダウンロードできるようにする仕組み |
-| `images/app/` / `images/card.jpg` | アプリのアイコンと、リンクを送ったときに出る絵。`tools/make-icons.mjs` がゲームの3Dから作る |
+| `images/app/` / `images/share.jpg` | アプリのアイコンと、リンクを送ったときに出る絵。`tools/make-icons.mjs` がゲームの3Dから作る |
 
 アー写の額ぶちの大きさは、`live.js` の `FRAME` で変えられます。
 

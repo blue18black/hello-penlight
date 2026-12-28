@@ -1,4 +1,4 @@
-// アプリのアイコン(images/app/)と、LINE などでリンクを送ったときの絵(images/card.jpg)を、ゲームの3Dの客席と手元のペンライトから作る。
+// アプリのアイコン(images/app/)と、LINE などでリンクを送ったときの絵(images/share.jpg)を、ゲームの3Dの客席と手元のペンライトから作る。
 // 使い方: npm i --no-save puppeteer-core のあと、 node tools/make-icons.mjs [Chromeの場所]
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,5 +45,5 @@ const draw = (w, h, zoom, tip, a, title) => page.evaluate(async (w, h, zoom, tip
 const big = [1.6, [335, 425], .6], small = [1.22, [235, 320], .6];
 const out = (name, data) => writeFile(join(root, "images", name), Buffer.from(data, "base64"));
 for (const [name, size, look] of [["192", 192, big], ["512", 512, big], ["round", 512, small], ["apple", 180, big]]) await out(`app/${name}.png`, await draw(size, size, ...look));
-await out("card.jpg", await draw(1200, 630, 1.08, [500, 262], .42, true));
+await out("share.jpg", await draw(1200, 630, 1.08, [500, 262], .42, true));
 await browser.close();
