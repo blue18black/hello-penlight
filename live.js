@@ -2,7 +2,7 @@
    Live ― 3Dのライブ会場（素材ファイル不要）
    ゲームの進行は index.html 側が持ち、ここは見た目だけを受け持つ。
    const L = Live(THREE, { RoomEnvironment });
-   L.prepare(members, hard)  次の公演のメンバーを用意する。hard=衣装も客席もメンカラにしない(むずかしい)
+   L.prepare(members, hard)  次の公演のメンバーを用意する。hard=衣装も客席もメンカラにしない(画面では「ふつう」)
    L.enter(i, hex)     i番目のメンバーが、hexの衣装でステージに飛び出す
    L.clear() / L.exit()  色が合って喜ぶ / ステージの下へ戻る
    L.finale()          全員がステージに並ぶ
@@ -225,7 +225,7 @@ function addPhoto(p, m) {
   mat.position.z = R * .1; pic.position.z = R * .13; g.add(p.rim, mat, pic); p.pic = pic.material; p.frame = g;
   g.position.set(0, R * .8, R * 1.16); p.bones[4].add(g);
 }
-/* むずかしい用。額ぶちは金と白、四すみに金の飾り。衣装は全員おそろい(people.js の wear) */
+/* hard(画面では「ふつう」)用。額ぶちは金と白、四すみに金の飾り。衣装は全員おそろい(people.js の wear) */
 function dress(p) {
   p.wear = true; p.mat.userData.u.uLook.value = 1; p.rim.material.color.set(GOLD); const a = p.D.R * FRAME * 1.1, g = new THREE.ShapeGeometry(new THREE.Shape([[0, 1], [.28, .28], [1, 0], [.28, -.28], [0, -1], [-.28, -.28], [-1, 0], [-.28, .28]].map(q => new THREE.Vector2(...q)))).scale(a * .17, a * .17, 1);
   for (const x of [-1, 1]) for (const y of [-1, 1]) { const o = new THREE.Mesh(g.clone(), flat(0xf3d98f, { fog:false, side:THREE.DoubleSide })); o.position.set(x * a * .95, y * a * .95, p.D.R * .15); p.frame.add(o); } g.dispose();
@@ -361,7 +361,7 @@ function stepHome(d) {
 }
 const ixOf = hex => Math.max(0, COLORS.findIndex(c => c.h === hex));
 function crowd(hex, now) { const i = ixOf(hex); fans.forEach(f => fanTo(f, i, now)); moodTo.set(hex); } // 客席みんなをその子の色へ
-/* むずかしい:客席はどの色も同じ人数になるように、ばらばらに配る。照明はいつも同じ色 */
+/* hard:客席はどの色も同じ人数になるように、ばらばらに配る。照明はいつも同じ色 */
 function scatter(now) { const l = fans.map((_, i) => i % PAL.length); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } fans.forEach((f, i) => fanTo(f, l[i], now)); moodTo.set(0xa58a5c); }
 function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(Math.random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
 let lightOn = 0, lightTo = 0;
@@ -374,6 +374,7 @@ const api = {
   finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const nf = Math.floor(cast.length / 2), bk = i >= nf, cnt = bk ? cast.length - nf : nf, gap = Math.min(.92, 5 / Math.max(1, cnt - (cast.length % 2 ? 1 : .5))), q = (bk ? i - nf : i) - (cnt - 1) / 2; p.object.position.set((q + (cast.length % 2 ? 0 : bk ? .25 : -.25)) * gap * (bk ? 1.22 : 1) /* 後ろの列は遠いぶん広げ、前の人の間から顔が見えるようにする */, TOP, CZ + (bk ? -1.35 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
   /* ペンライトの色の並びが入れかわった時 */
   palette() { PAL.splice(0, PAL.length, ...palette()); fans.forEach(f => { f.i = f.to = Math.floor(Math.random() * PAL.length); f.mem = Math.floor(Math.random() * PAL.length); f.over = 0; f.t = Infinity; f.set(PAL[f.i]); }); },
+  photos(members) { for (const m of members) renderer.initTexture(photoOf(m)); }, // アー写を先に用意しておき、出てくる時に引っかからないようにする
   title() { homeM = []; api.home(); titleOn = true; guest.object.visible = false; mix(); lightTo = .3; },
   home(members) { titleOn = false; if (members) { if (homeM !== members) homeI = 0; homeM = members; } mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeT = 0; guest.object.rotation.y = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; guest.object.visible = innerWidth > 1000; homeMember(true); },
   /* 公演で初めて映る物も、読み込み中に一度描いておく。STARTの直後に止まらないように */

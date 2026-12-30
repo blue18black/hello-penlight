@@ -264,7 +264,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .kp.now{background:#1d1b20;color:#fff}
 .kp.now .no-b{color:#fff}
 .kanpe-card{height:100%}
-/* むずかしいはカンペなし */
+/* 「ふつう」(hard)はカンペなし */
 .hard .kanpe-btn,.hard .kanpe,.hard .kp-help{display:none}
 /* PCでもスマホと同じ縦1列にして、アイドルの立ち位置に重ねる */
 @media (min-width:641px){
@@ -341,9 +341,17 @@ body:not(.g3d) #view3d{display:none}
 .g3d .hud .who,.g3d .hud .timer,.g3d .hud .count{text-shadow:0 0 8px #000,0 1px 3px #000}
 /* 全画面で開いた時に、上の時計やカメラの穴と重ならないようにする */
 #title .wrap,#home .wrap,#result .wrap{padding-top:max(28px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 16px))}
+/* グループを選んでから、アー写がそろうまでの幕 */
+#curtain{ position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:26px; background:#0b0716; opacity:0; visibility:hidden; transition:opacity .22s, visibility 0s .22s; }
+#curtain.show{ opacity:1; visibility:visible; transition:opacity .16s; }
+#curtain b{ font-size:clamp(26px,6vw,46px); font-weight:800; color:#fff; text-align:center; padding:0 20px; }
+#curtain div{ display:flex; gap:9px; height:44px; align-items:flex-end; }
+#curtain i{ width:8px; height:40px; border-radius:5px; background:var(--c); box-shadow:0 0 12px var(--c); transform-origin:50% 100%; animation:curtainWave .8s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
+@keyframes curtainWave{ from{ transform:rotate(-16deg); } to{ transform:rotate(16deg); } }
 </style>
 </head>
 <body class="g3d">
+<div id="curtain" role="status" aria-label="読み込み中"></div>
 
 <!-- ================= タイトル ================= -->
 <section id="title" class="screen active">
@@ -369,9 +377,9 @@ body:not(.g3d) #view3d{display:none}
       <h2 class="gname" id="gName"></h2>
       <p class="lead">次々と登場するメンバーのメンカラに、<br>ペンライトを素早く合わせよう!</p>
       <div class="seg" id="modeSeg">
-        <button data-mode="easy" class="on">かんたん</button>
-        <button data-mode="normal">ふつう</button>
-        <button data-mode="hard">むずかしい</button>
+        <button data-mode="easy" class="on">超かんたん</button>
+        <button data-mode="normal">かんたん</button>
+        <button data-mode="hard">ふつう</button>
       </div>
       <div class="seg-note" id="modeNote">メンバーの頭の上とペンライトに色名が表示されます</div>
       <button class="big-btn" id="startBtn">START</button>
@@ -384,7 +392,7 @@ body:not(.g3d) #view3d{display:none}
           <li class="touch-help">ゲーム中は画面の<b>右下</b>で次の色、<b>左下</b>で前の色にもできます</li>
           <li><b>A</b>を2回連続で押す:今の色をメモリー。<b>A</b>を1回押す:メモリーした色を呼び出し</li>
           <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
-          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません。むずかしいでは使えません)</li>
+          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません。「ふつう」では使えません)</li>
           <li>色を合わせたら<b>0.5秒キープ</b>でクリア</li>
           <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A / <span class="kbd">Shift</span> カンペ / <span class="kbd">Space</span> 一時停止</li>
         </ul>
@@ -741,11 +749,11 @@ function show(id){
 let current = 'title';
 let mode = 'easy';
 const MODES = {
-  easy:  { n:'かんたん', note:'メンバーの頭の上とペンライトに色名が表示されます' },
-  normal:{ n:'ふつう', note:'色名は表示されません。目で見て合わせよう' },
-  hard:  { n:'むずかしい', note:'色のヒントもカンペもなし。名前だけがたより!' }
+  easy:  { n:'超かんたん', note:'メンバーの頭の上とペンライトに色名が表示されます' },
+  normal:{ n:'かんたん', note:'色名は表示されません。目で見て合わせよう' },
+  hard:  { n:'ふつう', note:'色のヒントもカンペもなし。名前だけがたより!' }
 };
-const HARD_C = '#e2c070'; // むずかしいの演出の色。メンカラのヒントにならないように、いつも同じ
+const HARD_C = '#e2c070'; // 「ふつう」(hard)の演出の色。メンカラのヒントにならないように、いつも同じ
 // 人数や色の数が変わったら、別の記録として扱う
 const bestKey = () => `hello_penlight_best_${group.id}_${roster.length}_${N}_${mode}`;
 function fmt(ms){ return (ms/1000).toFixed(2); }
@@ -775,7 +783,24 @@ if(window.HELLO) $('credit').innerHTML = `メンバー情報・写真:<a href="h
 $('groups').addEventListener('click', e=>{ const b = e.target.closest('.group'); if(b) selectGroup(GROUPS[b.dataset.i]); });
 
 let photosReady = Promise.resolve();
-function selectGroup(g){
+/* アー写がそろう前に切り替えると、代わりの名前の札が一瞬うつる。幕を下ろして、そろってから切り替える。
+   電波が悪くていつまでもそろわない時は、10秒で先へ進む(そろったら写真に変わる) */
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+let picking = false;
+async function selectGroup(g){
+  if(picking) return; picking = true;
+  const el = $('curtain'); el.innerHTML = `<b>${esc(g.name)}</b><div>${g.colors.map((c,i)=>`<i style="--c:${c.h};--i:${i}"></i>`).join('')}</div>`; el.classList.add('show');
+  bgm.play('home');
+  try{
+    const job = loadPhotos(g);
+    await Promise.all([Promise.race([job, sleep(10000)]), sleep(500)]); // すぐそろっても、ちらつかないように少しは見せる
+    openGroup(g, job);
+    if(live3d) live3d.photos(roster);
+    await Promise.race([Promise.all([...document.querySelectorAll('#roster img')].map(i=>i.decode().catch(()=>{}))), sleep(1500)]);
+    await Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))), sleep(300)]); // 新しい舞台が描かれてから幕を上げる
+  }finally{ el.classList.remove('show'); picking = false; }
+}
+function openGroup(g, job){
   group = g; roster = g.members.filter(m=>m.ci>=0);
   COLORS.splice(0, COLORS.length, ...g.colors); N = COLORS.length;
   document.documentElement.style.setProperty('--g', g.main);
@@ -785,9 +810,10 @@ function selectGroup(g){
   kpHomeItems = buildKanpe('kanpeGridHome'); kpItems = buildKanpe('kanpeGrid');
   plHome.reset(); plGame.reset(); drawRoster(); refreshBest();
   if(live3d) live3d.palette();
-  show('home'); $('home').querySelector('.wrap').scrollTop = 0; bgm.play('home');
+  show('home'); $('home').querySelector('.wrap').scrollTop = 0;
   if(live3d) live3d.home(roster);
-  photosReady = loadPhotos(g).then(()=>{ if(group!==g) return; drawRoster(); if(live3d && current==='home') live3d.home(roster); });
+  const had = roster.every(m=>m.img);
+  photosReady = job.then(()=>{ if(group!==g || had) return; drawRoster(); if(live3d && current==='home') live3d.home(roster); });
 }
 function goTitle(){
   stopGame(); show('title'); bgm.play('home'); if(live3d) live3d.title();
