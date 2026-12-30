@@ -322,6 +322,11 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 /* ============ 3D表示(body.g3d)。3Dが使えない環境では、このクラスが外れて元の2D表示になる ============ */
 #view3d{position:fixed;inset:0;display:block;touch-action:none}
 body:not(.g3d) #view3d{display:none}
+/* 3Dの会場ができるまでは、会場の絵を出しておく。できたら、ふわっと3Dに切り替える */
+#venue{position:fixed;inset:0;background-repeat:no-repeat}
+body:not(.g3d) #venue{display:none}
+#view3d{opacity:0;transition:opacity .6s ease}
+.live #view3d{opacity:1}
 .snd{font-size:20px}
 .snd.off{color:rgba(255,255,255,.45)}
 .snd.off::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;background:#ff8fa8;transform:rotate(-45deg);border-radius:2px}
@@ -342,8 +347,8 @@ body:not(.g3d) #view3d{display:none}
 /* 全画面で開いた時に、上の時計やカメラの穴と重ならないようにする */
 #title .wrap,#home .wrap,#result .wrap{padding-top:max(28px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 16px))}
 /* グループを選んでから、アー写がそろうまでの幕 */
-#curtain{ position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:26px; background:#0b0716; opacity:0; visibility:hidden; transition:opacity .22s, visibility 0s .22s; }
-#curtain.show{ opacity:1; visibility:visible; transition:opacity .16s; }
+#curtain{ position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:26px; background:#0b0716; opacity:0; visibility:hidden; transition:opacity .6s ease-in-out, visibility 0s .6s; }
+#curtain.show{ opacity:1; visibility:visible; transition:opacity .4s ease-out; }
 #curtain b{ font-size:clamp(26px,6vw,46px); font-weight:800; color:#fff; text-align:center; padding:0 20px; }
 #curtain div{ display:flex; gap:9px; height:44px; align-items:flex-end; }
 #curtain i{ width:8px; height:40px; border-radius:5px; background:var(--c); box-shadow:0 0 12px var(--c); transform-origin:50% 100%; animation:curtainWave .8s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -.13s); }
@@ -351,6 +356,17 @@ body:not(.g3d) #view3d{display:none}
 </style>
 </head>
 <body class="g3d">
+<div id="venue"></div>
+<script>
+/* 3Dのカメラ(live.js の goal)と同じ計算で、会場の絵を置く。3Dに切り替わっても、ずれないように */
+function placeVenue(){
+  const W = innerWidth, H = innerHeight, ui = Math.min(2, Math.max(1, Math.min(H/820, W/1100))), side = W > 1000*ui;
+  const [name, w, h, x] = side ? ['wide', 2236, 860, 516] : W/H > .8 ? ['mid', 1920, 800, 960] : ['tall', 960, 1200, 480]; // x=絵の中での、カメラの正面の位置
+  const k = H/h, X = side ? Math.max(150*ui, (W/2 - 335*ui)/2) : W/2, s = document.getElementById('venue').style;
+  s.backgroundImage = `url(images/venue-${name}.jpg)`; s.backgroundSize = `${w*k}px ${H}px`; s.backgroundPosition = `${X - x*k}px 0`;
+}
+placeVenue(); addEventListener('resize', placeVenue);
+</script>
 <div id="curtain" role="status" aria-label="読み込み中"></div>
 
 <!-- ================= タイトル ================= -->
@@ -793,7 +809,7 @@ async function selectGroup(g){
   bgm.play('home');
   try{
     const job = loadPhotos(g);
-    await Promise.all([Promise.race([job, sleep(10000)]), sleep(500)]); // すぐそろっても、ちらつかないように少しは見せる
+    await Promise.all([Promise.race([job, sleep(10000)]), sleep(1400)]); // すぐそろっても、一瞬で消えると落ち着かないので、暗くなってからひと呼吸おく
     openGroup(g, job);
     if(live3d) live3d.photos(roster);
     await Promise.race([Promise.all([...document.querySelectorAll('#roster img')].map(i=>i.decode().catch(()=>{}))), sleep(1500)]);
@@ -1166,7 +1182,7 @@ const wait3d = setTimeout(()=>no3d('読み込みに時間がかかっていま�
 try{
   const THREE = await import('three'), { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const L = Live(THREE, { RoomEnvironment }), el = L.renderer.domElement; clearTimeout(wait3d); // ここまで来れば3Dは使える
-  document.body.prepend(el);
+  $('venue').after(el); // 絵の手前に3Dを重ねる
   let last = performance.now(), slow = 0, fast = 0, tier = 0, upAt = 0, tries = 0;
   const ratio = () => Math.max(tier<3 ? .75 : .5, Math.min(devicePixelRatio, 2) * [1, .85, .7, .5][tier]);
   L.renderer.setPixelRatio(ratio());
@@ -1180,7 +1196,7 @@ try{
       if(slow > 45 && tier < 3){ tier++; slow = -30; fast = 0; if(n - upAt < 8000) tries++; L.renderer.setPixelRatio(ratio()); }
       else if(fast > 240 && tier > 0 && tries < 3){ tier--; slow = -30; fast = 0; upAt = n; L.renderer.setPixelRatio(ratio()); } }
     /* 公演の途中では切り替えない */
-    if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d'); if(group) L.palette(); if(current==='title') L.title(); else L.home(roster); if(startWait) startGame(); }
+    if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d', 'live'); if(group) L.palette(); if(current==='title') L.title(true); else L.home(roster); if(startWait) startGame(); }
   };
   window.LIVE = L; window.LIVEST = st;
   el.addEventListener('webglcontextlost', ()=>{ L.renderer.setAnimationLoop(null); live3d = null; no3d('描画が止まりました'); });

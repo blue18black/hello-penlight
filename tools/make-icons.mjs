@@ -6,11 +6,24 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const puppeteer = (await import(pathToFileURL(createRequire(join(process.cwd(), "x.js")).resolve("puppeteer-core")).href)).default;
-const browser = await puppeteer.launch({ executablePath: process.argv[2] ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"] });
+const browser = await puppeteer.launch({ executablePath: process.argv.slice(2).find((a) => !a.startsWith('--')) ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"] });
+// 3Dの会場ができるまで出しておく背景。[名前, 幅, 高さ, カメラの正面の位置, 画角, 上下のずらし] は、index.html の placeVenue と live.js の goal に合わせる
+for (const [name, width, height, x, fov, dy, touch] of [["wide", 2236, 860, 516, 34, -.12, false], ["mid", 1920, 800, 960, 46, .1, true], ["tall", 960, 1200, 480, 46, .1, true]]) {
+  const p = await browser.newPage(); await p.setViewport({ width, height, isMobile: touch, hasTouch: touch }); await p.goto(pathToFileURL(join(root, "index.html")).href); await p.waitForFunction("live3d", { timeout: 60000 });
+  const data = await p.evaluate(async (w, h, x, fov, dy) => {
+    const L = LIVE, el = L.renderer.domElement; L.renderer.setAnimationLoop(null); L.renderer.setPixelRatio(1); L.shot = [2.6, 1.2, fov, w / 2 - x, dy * h, 0]; L.title(true);
+    for (let i = 0; i < 600 && L.frame(0, LIVEST); i++) await new Promise((r) => setTimeout(r)); // 人の形がそろうまで
+    L.frame(0, LIVEST); return el.toDataURL("image/jpeg", .74).split(",")[1];
+  }, width, height, x, fov, dy);
+  await writeFile(join(root, `images/venue-${name}.jpg`), Buffer.from(data, "base64")); await p.close();
+}
+if (process.argv.includes("--venue")) { await browser.close(); process.exit(); } // 背景だけ作り直す時
+
 const page = await browser.newPage();
 await page.setViewport({ width: 1024, height: 1024 });
 await page.goto(pathToFileURL(join(root, "index.html")).href);
 await page.waitForFunction("live3d", { timeout: 60000 });
+
 await page.addStyleTag({ content: "#plGame .pl-tube{height:480px!important}" });
 await page.evaluate(() => { show("game"); plGame.set(COLORS.findIndex((c) => c.h === "#da1884")); }); // ホットピンク
 await new Promise((r) => setTimeout(r, 1500));

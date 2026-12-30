@@ -80,6 +80,7 @@ node scripts/update-members.mjs
 | `data/photos/` | グループごとのアー写(自動で作られる) |
 | `images/groups/` | タイトル画面のグループ写真(自動で作られる) |
 | `sw.js` / `manifest.webmanifest` | ダウンロードできるようにする仕組み |
+| `images/venue-*.jpg` | 3Dの会場ができるまで出しておく背景。`node tools/make-icons.mjs --venue` で作る。会場やタイトル画面のカメラを変えたら作り直す |
 | `images/app/` / `images/share.jpg` | アプリのアイコンと、リンクを送ったときに出る絵。`tools/make-icons.mjs` がゲームの3Dから作る |
 
 アー写の額ぶちの大きさは、`live.js` の `FRAME` で変えられます。

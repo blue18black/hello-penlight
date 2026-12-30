@@ -13,7 +13,9 @@ window.Live = function (THREE, lib) {
 'use strict';
 const { RoomEnvironment } = lib;
 const WHITE = '#ffffff', PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), damp = (dt, k) => 1 - Math.exp(-dt * k);
+/* 最初のタイトル画面だけは、いつも同じ客席にする。3Dができるまで出しておく絵(images/venue-*.jpg)と、ぴったり重なるように */
+let dice = 7; const sameDice = () => (dice = dice * 16807 % 2147483647) / 2147483647; let random = sameDice;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + random() * (b - a), damp = (dt, k) => 1 - Math.exp(-dt * k);
 const FONT = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif', BEAT = 2.1;
 const coarse = matchMedia('(pointer:coarse)').matches;
 
@@ -93,10 +95,10 @@ const reachTo = (p, l, dy, tilt) => { const c = p.D.sc; return people.reach(p, -
 /* 客席のペンライト。手元のものと同じ操作でしか色が変わらない(B=1つ次へ、C=1つ前へ、A=覚えた色へ)。
    だから途中の色は必ず順番に通る。気づく早さと押す早さは1人ずつちがい、押しすぎて戻る人や、遠回りする人もいる */
 const fans = [], fanC = [];
-const addFan = set => { const N = PAL.length, f = { i:Math.floor(Math.random() * N), to:0, dir:1, over:0, mem:Math.floor(Math.random() * N), sp:rnd(.11, .2), t:Infinity, set }; fans.push(f); set(PAL[f.i]); return f; };
+const addFan = set => { const N = PAL.length, f = { i:Math.floor(random() * N), to:0, dir:1, over:0, mem:Math.floor(random() * N), sp:rnd(.11, .2), t:Infinity, set }; fans.push(f); set(PAL[f.i]); return f; };
 const fanTo = (f, i, now) => {
   f.to = i; f.t = Infinity; f.over = 0; if (now) { f.i = i; f.set(PAL[i]); return; } if (f.i === i) return;
-  const N = PAL.length, d = (i - f.i + N) % N; f.dir = d <= N / 2 ? 1 : -1; if (Math.abs(d - N / 2) < N / 6 && Math.random() < .25) f.dir *= -1; f.over = Math.random() < .1 ? 1 : 0; f.t = T + .2 + Math.min(1.5, -Math.log(1 - Math.random()) * .4);
+  const N = PAL.length, d = (i - f.i + N) % N; f.dir = d <= N / 2 ? 1 : -1; if (Math.abs(d - N / 2) < N / 6 && random() < .25) f.dir *= -1; f.over = random() < .1 ? 1 : 0; f.t = T + .2 + Math.min(1.5, -Math.log(1 - random()) * .4);
 };
 const stepFans = () => {
   const N = PAL.length;
@@ -150,8 +152,8 @@ const lit = (m, dim) => { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, 
     const sets = new Map(), put = [], used = new Set(), add = (key, g, piv, e) => { if (!sets.has(key)) sets.set(key, { g, piv, l:[] }); sets.get(key).l.push(e); };
     list.forEach(s => { const [x, y, z, k] = s, sec = Math.floor((Math.atan2(x, CZ - z) + PI) / TAU * SEC), rr = Math.hypot(x, z - CZ), lod = k < 1 || rr > 8.2 ? 2 : rr > 5.5 ? 1 : 0;
       /* 区画ごとに使う頭と体を16種類ずつ選び(16×16=256通り)、同じ組み合わせは二度と使わない。近くでは頭だけ・体だけの重なりも避ける */
-      const by = put.filter(e => Math.abs(e.x - x) < 2 && Math.hypot(e.x - x, e.y - y, e.z - z) < 2); let h, b, t = 0; do { const w = t < 120 ? 16 : NV; h = (sec * 7 + Math.floor(Math.random() * w)) % NV; b = (sec * 11 + Math.floor(Math.random() * w)) % NV; t++; } while (t < 600 && (used.has(h * 99 + b) || (t < 60 && by.some(e => e.h === h || e.b === b)))); if (used.has(h * 99 + b)) dup.n++; used.add(h * 99 + b); put.push({ x, y, z, h, b }); if (put.length > 320) put.shift();
-      const H = kinds[h], K = kinds[b], pick = a => a[Math.floor(Math.random() * a.length)], sk = pick(SKINS), hr = pick(HAIRS2), hue = rnd(-PI, PI); s.ph = Math.random() < .12 ? rnd(.8, 1.5) : rnd(-.45, .45); s.e = .35 + .75 * Math.pow(Math.random(), .8); o.position.set(x, y - (k < 1 ? .02 : 0), z); o.rotation.y = Math.atan2(-x, CZ - z) + rnd(-.12, .12); o.scale.setScalar(rnd(.94, 1.05)); o.updateMatrix(); const m0 = o.matrix.clone(), m1 = m0.clone().multiply(new THREE.Matrix4().makeTranslation(K.neck.x, K.neck.y, K.neck.z));
+      const by = put.filter(e => Math.abs(e.x - x) < 2 && Math.hypot(e.x - x, e.y - y, e.z - z) < 2); let h, b, t = 0; do { const w = t < 120 ? 16 : NV; h = (sec * 7 + Math.floor(random() * w)) % NV; b = (sec * 11 + Math.floor(random() * w)) % NV; t++; } while (t < 600 && (used.has(h * 99 + b) || (t < 60 && by.some(e => e.h === h || e.b === b)))); if (used.has(h * 99 + b)) dup.n++; used.add(h * 99 + b); put.push({ x, y, z, h, b }); if (put.length > 320) put.shift();
+      const H = kinds[h], K = kinds[b], pick = a => a[Math.floor(random() * a.length)], sk = pick(SKINS), hr = pick(HAIRS2), hue = rnd(-PI, PI); s.ph = random() < .12 ? rnd(.8, 1.5) : rnd(-.45, .45); s.e = .35 + .75 * Math.pow(random(), .8); o.position.set(x, y - (k < 1 ? .02 : 0), z); o.rotation.y = Math.atan2(-x, CZ - z) + rnd(-.12, .12); o.scale.setScalar(rnd(.94, 1.05)); o.updateMatrix(); const m0 = o.matrix.clone(), m1 = m0.clone().multiply(new THREE.Matrix4().makeTranslation(K.neck.x, K.neck.y, K.neck.z));
       { const q = K.hand.clone().applyMatrix4(m0), v = K.piv.clone().applyMatrix4(m0); s.piv = v.toArray(); s.off = q.sub(v).toArray(); for (const [n, h] of [['o1', K.h1], ['o2', K.h2]]) s[n] = h.clone().transformDirection(m0).multiplyScalar(h.length() * o.scale.x).toArray(); s.fwd = V3(0, 0, 1).applyQuaternion(o.quaternion).toArray(); }
       const e = (m, S) => ({ m, ph:s.ph, e:s.e, sk:sk.map((c, i) => c / S.skin[i]), hr:hr.map((c, i) => c / S.hair[i]), hue }); add(sec + 'h' + h + '/' + lod, H.geos[Math.min(lod, H.geos.length - 1)].head, V3(), e(m1, H)); add(sec + 'b' + b + '/' + lod, K.geos[Math.min(lod, K.geos.length - 1)].body, K.piv, e(m0, K)); });
     sets.forEach(({ g, piv, l }) => { const q = geoOf(g.attributes, g.index), A = (n, z, f) => q.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(f)), z)); A('aB1', 2, e => [e.ph, e.e]); A('aSk', 3, e => e.sk); A('aHr', 3, e => e.hr); A('aHue', 1, e => [e.hue]); const m = new THREE.InstancedMesh(q, bakeMat, l.length); l.forEach((e, i) => m.setMatrixAt(i, e.m)); m.computeBoundingSphere(); m.boundingSphere.radius += .3; to.add(m); });
@@ -340,7 +342,9 @@ const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 let W = 0, H = 0, view = null, mode3 = 'home';
 function size() { W = innerWidth; H = innerHeight; renderer.setSize(W, H); hc.aspect = W / H; hc.fov = 2 * Math.atan(H / 2 / HD) * 180 / PI; hc.position.z = HD; hc.near = HD - 900; hc.far = HD + 900; hc.updateProjectionMatrix(); view = null; }
 /* 見え方の設定。[カメラの高さ, 前後, 縦の画角, 横ずれpx, 縦ずれpx, 見おろす角度] */
+let shot = null; // 絵を撮る時だけ使う、カメラの決め打ち(tools/make-icons.mjs)
 function goal() {
+  if (shot) return shot;
   const ui = +getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1;
   if (mode3 === 'game') { // 前の画面でアイドルがいた場所と大きさに合わせる。頭の上の文字の位置もこれでそろう
     const mh = Math.min(.6 * H, 540 * ui), fw = Math.min(W, 860 * ui), x = (W - fw) / 2 + fw * .06 + mh / 4, ppm = .87 * mh / 1.66, foot = H * .89 - mh * .06, hor = foot - (1.95 - TOP) * ppm; return [1.95, 0, 2 * Math.atan(H / 2 / ppm / -CZ) * 180 / PI, W / 2 - x, H / 2 - hor, 0]; }
@@ -362,8 +366,8 @@ function stepHome(d) {
 const ixOf = hex => Math.max(0, COLORS.findIndex(c => c.h === hex));
 function crowd(hex, now) { const i = ixOf(hex); fans.forEach(f => fanTo(f, i, now)); moodTo.set(hex); } // 客席みんなをその子の色へ
 /* hard:客席はどの色も同じ人数になるように、ばらばらに配る。照明はいつも同じ色 */
-function scatter(now) { const l = fans.map((_, i) => i % PAL.length); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } fans.forEach((f, i) => fanTo(f, l[i], now)); moodTo.set(0xa58a5c); }
-function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(Math.random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
+function scatter(now) { const l = fans.map((_, i) => i % PAL.length); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } fans.forEach((f, i) => fanTo(f, l[i], now)); moodTo.set(0xa58a5c); }
+function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
 let lightOn = 0, lightTo = 0;
 const api = {
   prepare(members, isHard) { hard = !!isHard; drop(cast); now = null; cast = members.map(makeIdol); if (guest) guest.object.visible = false; mode3 = 'game'; view = null; hard ? scatter(true) : mix(); lightTo = 0; ledText('まもなく開演'); lift.position.y = TOP - 2.2; penG.lk = null; },
@@ -373,10 +377,12 @@ const api = {
   exit() { if (!now) return; now.st = 'down'; now.s = 0; lightTo = .12; uSea.uHype.to = 0; },
   finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const nf = Math.floor(cast.length / 2), bk = i >= nf, cnt = bk ? cast.length - nf : nf, gap = Math.min(.92, 5 / Math.max(1, cnt - (cast.length % 2 ? 1 : .5))), q = (bk ? i - nf : i) - (cnt - 1) / 2; p.object.position.set((q + (cast.length % 2 ? 0 : bk ? .25 : -.25)) * gap * (bk ? 1.22 : 1) /* 後ろの列は遠いぶん広げ、前の人の間から顔が見えるようにする */, TOP, CZ + (bk ? -1.35 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
   /* ペンライトの色の並びが入れかわった時 */
-  palette() { PAL.splice(0, PAL.length, ...palette()); fans.forEach(f => { f.i = f.to = Math.floor(Math.random() * PAL.length); f.mem = Math.floor(Math.random() * PAL.length); f.over = 0; f.t = Infinity; f.set(PAL[f.i]); }); },
+  palette() { PAL.splice(0, PAL.length, ...palette()); fans.forEach(f => { f.i = f.to = Math.floor(random() * PAL.length); f.mem = Math.floor(random() * PAL.length); f.over = 0; f.t = Infinity; f.set(PAL[f.i]); }); },
   photos(members) { for (const m of members) renderer.initTexture(photoOf(m)); }, // アー写を先に用意しておき、出てくる時に引っかからないようにする
-  title() { homeM = []; api.home(); titleOn = true; guest.object.visible = false; mix(); lightTo = .3; },
-  home(members) { titleOn = false; if (members) { if (homeM !== members) homeI = 0; homeM = members; } mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeT = 0; guest.object.rotation.y = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; guest.object.visible = innerWidth > 1000; homeMember(true); },
+  /* first=絵から3Dへ入れかわる最初の1回。絵を撮った時と同じ瞬間・同じ明るさ・同じ客席から動き出す */
+  title(first) { if (first) { dice = 7; random = sameDice; } homeM = []; api.home(); titleOn = true; guest.object.visible = false; mix(); lightTo = .3; if (first) { T = 10; lightOn = lightTo; mood.copy(moodTo); } random = Math.random; },
+  set shot(v) { shot = v; view = null; },
+  home(members) { if (members) random = Math.random; titleOn = false; if (members) { if (homeM !== members) homeI = 0; homeM = members; } mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeT = 0; guest.object.rotation.y = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; guest.object.visible = innerWidth > 1000; homeMember(true); },
   /* 公演で初めて映る物も、読み込み中に一度描いておく。STARTの直後に止まらないように */
   warm() {
     const seen = [], all = s => s.traverse(o => { seen.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); all(scene); all(hs); mode3 = 'game'; view = null; size(); aim(0);
@@ -417,6 +423,6 @@ function frame(dt, st) { // st = { paused, screen, pl, easy, live, name, no }
   renderer.clear(); renderer.render(scene, camera); if (st.screen !== 'game') renderer.render(vs, camera); if (pen && pen.show) { renderer.clearDepth(); renderer.render(hs, hc); } return queue;
 }
 /* ホームで踊っている1人 */
-guest = makeIdol({ style:'twin', hair:'#3b2619' }, 0); guest.object.position.y = TOP; guest.st = 'dance'; paint(guest, COLORS[Math.floor(Math.random() * COLORS.length)].h); guest.s = 0;
+guest = makeIdol({ style:'twin', hair:'#3b2619' }, 0); guest.object.position.y = TOP; guest.st = 'dance'; paint(guest, COLORS[Math.floor(random() * COLORS.length)].h); guest.s = 0;
 size(); api.title(); return api;
 };

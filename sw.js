@@ -4,7 +4,7 @@ const STORE = 'hello-penlight-1';
 // 中身が変わらない外の部品(3Dと文字)。残してあれば、そのまま使う
 const FIXED = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.gstatic\.com\/)/, OUTSIDE = /^https:\/\/fonts\.googleapis\.com\//;
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/'; // index.html の importmap と同じ版にする
-const CORE = ['./', 'data/members.js', 'people.js', 'live.js', THREE + 'build/three.module.js', THREE + 'examples/jsm/environments/RoomEnvironment.js'];
+const CORE = ['./', 'images/venue-wide.jpg', 'images/venue-mid.jpg', 'images/venue-tall.jpg', 'data/members.js', 'people.js', 'live.js', THREE + 'build/three.module.js', THREE + 'examples/jsm/environments/RoomEnvironment.js'];
 
 const keyOf = (href) => { const u = new URL(href, self.registration.scope); return u.origin === location.origin ? u.origin + u.pathname : u.href; }; // ?v= などが付いていても、同じファイル
 const mark = (r) => r.headers.get('etag') || r.headers.get('last-modified');
