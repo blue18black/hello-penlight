@@ -1,7 +1,7 @@
 # メンカラチェンジ! ハロプロver.
 
 ステージに登場するハロー!プロジェクトのメンバーのメンカラに、ペンライトの色を素早く合わせる3Dゲームです。
-「メンカラ・チェンジ!」(penlight)をもとにしています。個人が作った非公式のファンゲームです。
+「メンカラチェンジ!」(penlight)をもとにしています。個人が作った非公式のファンゲームです。
 
 - Cloudflare: https://hello-penlight.pages.dev/
 - GitHub Pages: https://blue18black.github.io/hello-penlight/
