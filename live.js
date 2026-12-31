@@ -273,7 +273,7 @@ class Pen {
       cap.add(new THREE.Mesh(new THREE.LatheGeometry([[r, -4], [r, 4], [r - .8, 5.8], [r - 2.4, 6.6]].map(p => new THREE.Vector2(...p)), 48).rotateX(PI / 2), std(0x5a5766)), new THREE.Mesh(new THREE.CircleGeometry(r - 2.4, 40).translate(0, 0, 6.6), std(0xffffff, { map:face }))); b.add(ring, cap); pn.add(b); this.btn[k] = cap; }
     const hint = tex(312, 72, (c, W, H) => { c.fillStyle = 'rgba(255,255,255,.72)'; c.font = `800 34px ${FONT}`; c.textBaseline = 'middle'; c.fillText('◀戻る', 6, H / 2); c.textAlign = 'right'; c.fillText('進む▶', W - 6, H / 2); }); const hm = new THREE.Mesh(new THREE.PlaneGeometry(82, 18.9), flat(0xffffff, { map:hint, transparent:true })); hm.position.set(0, 124, 1.6); pn.add(hm);
     /* 色名が出る小さな画面 */
-    this.lcdT = tex(320, 148, () => {}); this.lcd = new THREE.Mesh(new THREE.PlaneGeometry(72, 33.3), flat(0xffffff, { map:this.lcdT })); const fr = new THREE.Mesh(new THREE.BoxGeometry(77, 38, 3), std(0x121117, { roughness:.2 })); fr.position.z = -1.6; this.lcdG = new THREE.Group(); this.lcdG.add(this.lcd, fr); this.body.add(this.lcdG);
+    
     if (hand) this.addHand();
   }
   addHand() {
@@ -308,7 +308,7 @@ class Pen {
     const k = r.width / 118, th = this.root.children[0].offsetHeight, hh = this.root.children[2].offsetHeight, key2 = th + '/' + hh; this.k = k;
     if (this.key !== key2) { this.key = key2; const geo = (m, f) => { m.geometry.dispose(); m.geometry = f; }, se = (rx, rz, e, h, rr) => { const pt = (u, v) => { const a = u * TAU, c = (q, p) => Math.sign(q) * Math.pow(Math.abs(q), p), b = v < .5 ? v * 2 : 2 - v * 2, inn = b < .25 ? 1 - Math.sqrt(1 - Math.pow(1 - b * 4, 2)) : 0, y = v < .5 ? (b < .25 ? b * 4 * rr : rr + (b - .25) / .75 * (h / 2 - rr)) : h - (b < .25 ? b * 4 * rr : rr + (b - .25) / .75 * (h / 2 - rr)); return [c(Math.sin(a), e) * (rx - inn * rr), -y, c(Math.cos(a), e) * (rz - inn * rr)]; }, p = [], ix = [], U = 72, V = 28; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) p.push(...pt(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i; ix.push(a, a + U + 1, a + 1, a + 1, a + U + 1, a + U + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
       geo(this.shell, se(45, 36, .72, hh, 10)); const R = 36, pts = [new THREE.Vector2(R - 1, -4), new THREE.Vector2(R, 0)]; for (let i = 0; i <= 14; i++) { const a = i / 14 * PI / 2; pts.push(new THREE.Vector2(R - 16 + 16 * Math.cos(a), th - 16 + 16 * Math.sin(a))); } pts.push(new THREE.Vector2(0, th)); geo(this.tube, new THREE.LatheGeometry(pts, 72)); this.haloM.uniforms.uH.value = th;
-      const base = hh - 0; this.tube.position.set(0, base + 24, 0); this.halo.position.copy(this.tube.position); this.collar.position.y = base; this.shell.position.y = base; const pt = this.root.querySelector('.pl-panel').offsetTop; this.panel.position.set(0, base - pt - 122, 36.5); this.lcdG.position.set(0, base - pt + 23, 37.5); this.lcdG.visible = pt > 40; if (this.hand) { this.handY = base - pt - 122 - 113; this.hand.position.set(0, this.handY, 0); this.hand.visible = pt > 40; } this.y0 = base + 24; }
+      const base = hh - 0; this.tube.position.set(0, base + 24, 0); this.halo.position.copy(this.tube.position); this.collar.position.y = base; this.shell.position.y = base; const pt = this.root.querySelector('.pl-panel').offsetTop; this.panel.position.set(0, base - pt - 122, 36.5); if (this.hand) { this.handY = base - pt - 122 - 113; this.hand.position.set(0, this.handY, 0); } this.y0 = base + 24; }
     this.g.scale.setScalar(k); this.g.position.set(r.left + r.width / 2 - innerWidth / 2, innerHeight / 2 - r.bottom, -36 * k);
   }
   /* 指先を p へ運ぶ、3つの節の向き。根元はほとんど曲げず、先の関節だけを軽く曲げる。足りない分は s 倍に伸び縮みさせる */
@@ -324,7 +324,6 @@ class Pen {
     this.g.updateMatrixWorld(true); this.body.localToWorld(v); t.q.worldToLocal(v); t.goal.copy(v); t.tip.lerp(t.goal, damp(dt, on ? 42 : 14));
     const so = this.solveThumb(t.tip), w = so.q.map((e, i) => e.multiply(t.rest[i])); t.bs[0].scale.setScalar(so.s); t.bs[0].quaternion.copy(w[0]); t.bs[1].quaternion.copy(w[0]).invert().multiply(w[1]); t.bs[2].quaternion.copy(w[1]).invert().multiply(w[2]);
   }
-  label(name, no, on) { const k = name + no + on; if (this.lk === k) return; this.lk = k; this.lcdT.redraw((x, w, h) => { x.fillStyle = '#0a0a10'; x.fillRect(0, 0, w, h); if (!name) return; x.fillStyle = on ? '#fff' : '#8f8b9c'; x.textAlign = 'center'; x.textBaseline = 'middle'; const ws = no ? [no, ...(name.length > 9 && name.includes(' ') ? name.split(' ') : [name])] : [name], n = ws.length; let y = n > 2 ? 25 : n > 1 ? 40 : h / 2; ws.forEach((t, i) => { const px = i === 0 && no ? (n > 2 ? 42 : 54) : n > 2 ? 46 : 52; let f = px; x.font = `800 ${f}px ${FONT}`; const m = x.measureText(t).width; if (m > w - 16) x.font = `800 ${f *= (w - 16) / m}px ${FONT}`; x.fillText(t, w / 2, y); y += n > 2 ? 49 : 66; }); }); }
   step(p, dt, live) {
     this.fit(); if (!this.show) return; const u = this.u, c = PAL[p.idx]; u.uC.value.set(c.r, c.g, c.b); u.uOn.value = p.on ? 1 : 0; const bl = p.root.classList.contains('blink') ? (this.bl = (this.bl || 0) + dt) : (this.bl = 0); u.uB.value = bl > 0 && bl < .13 ? .15 : 1; if (bl > .4) p.root.classList.remove('blink'); // メモリーした時の合図
     for (const k of ['A', 'B', 'C']) { this.press[k] = lerp(this.press[k], p.held[k] || (p.last && p.last.k === k && performance.now() - p.last.t < 90) ? 1 : 0, damp(dt, 45)); this.btn[k].position.z = -4 * this.press[k]; }
@@ -418,7 +417,7 @@ let queue = 0;
 function frame(dt, st) { // st = { paused, screen, pl, easy, live, name, no }
   if (W !== innerWidth || H !== innerHeight) size();
   step(dt, st.paused, st); aim(st.paused ? 0 : dt); queue = people.update(st.paused ? 0 : dt, camera);
-  penG.g.visible = penH.g.visible = false; const pen = st.screen === 'game' ? penG : st.screen === 'home' ? penH : null; if (pen) { const p = st.pl; pen.label(pen === penG ? st.easy ? p.on ? COLORS[p.idx].n : '消灯中' : '' : '', p.on && st.easy ? String(p.idx + 1) : '', p.on); pen.step(p, dt, st.live); }
+  penG.g.visible = penH.g.visible = false; const pen = st.screen === 'game' ? penG : st.screen === 'home' ? penH : null; if (pen) { const p = st.pl; pen.step(p, dt, st.live); }
   veil.material.uniforms.uA.value = st.screen === 'game' ? 0 : st.screen === 'home' ? .42 : st.screen === 'title' ? .5 : .62;
   renderer.clear(); renderer.render(scene, camera); if (st.screen !== 'game') renderer.render(vs, camera); if (pen && pen.show) { renderer.clearDepth(); renderer.render(hs, hc); } return queue;
 }

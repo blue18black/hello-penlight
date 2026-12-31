@@ -49,7 +49,7 @@ const draw = (w, h, zoom, tip, a, title) => page.evaluate(async (w, h, zoom, tip
     }
   }
   hs.background = new T.CanvasTexture(b); hs.background.colorSpace = T.SRGBColorSpace;
-  pen.lk = null; pen.label("", "", false); pen.u.uC.value.set(1, .16, .6); // 小さくても光って見えるように、少し明るいピンク
+  pen.u.uC.value.set(1, .16, .6); // 小さくても光って見えるように、少し明るいピンク
   L.pens[1].g.visible = false; pen.g.visible = true; pen.g.rotation.z = -a; pen.g.scale.setScalar(zoom); pen.g.position.set(tip[0] - Math.sin(a) * len, tip[1] - Math.cos(a) * len, 0);
   r.clear(); r.render(hs, c2);
   const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(r.domElement, 0, 0, w, h);

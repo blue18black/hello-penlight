@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{
+  --ps:1; /* ペンライトの拡大率(JSで設定) */
   --ui:1; /* 大きいモニター用の拡大率(JSで設定) */
   --bg:#07060d; --ink:#fff; --sub:#b8b2d4; --accent:#ff4fa3; --panel:rgba(255,255,255,.06);
 }
@@ -81,9 +82,9 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
   border:1.5px solid currentColor;border-radius:999px;font-size:.85em;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;vertical-align:middle}
 /* 大きい画面ではゲーム画面と同じ倍率で拡大(見た目の幅=150px×倍率になるよう左右に余白を足す) */
 .practice{display:none;flex:none;width:150px;flex-direction:column;align-items:center;gap:10px;position:sticky;top:20px;
-  transform:scale(var(--ui));transform-origin:top center;margin:0 calc(75px*(var(--ui) - 1))}
+  transform:scale(min(var(--ps),var(--ui)));transform-origin:top center;margin:0 calc(75px*(var(--ui) - 1))}
 .practice .pl{position:relative}
-.practice .pl-tube{height:clamp(200px,calc(100vh / var(--ui) - 320px),540px)}
+.practice .pl-tube{height:500px} /* ゲーム中と同じ形 */
 .practice-cap{font-size:12px;color:var(--sub);text-align:center}
 .practice-name{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800;letter-spacing:.08em;min-height:22px;white-space:nowrap}
 /* PCでは右のペンライトと同じ幅の空きを左にも置き、タイトル列を画面中央にそろえる */
@@ -152,6 +153,8 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .pl-btn.b{width:28px;height:28px;right:5px;top:44px}
 /* タップ領域を少し広げる(隣のボタンとは重ならない範囲) */
 .pl-btn::before{content:"";position:absolute;inset:-5px;border-radius:50%}
+/* 低い画面ではペンライトごと小さくなるので、指で押す端末では、ほかのボタンがない側へ広げる */
+@media (pointer:coarse){ .pl-btn.a::before{inset:-40px -16px -4px;border-radius:16px} .pl-btn.c::before{inset:-3px -3px -40px -40px;border-radius:16px} .pl-btn.b::before{inset:-3px -40px -40px -3px;border-radius:16px} }
 .pl-hint{position:absolute;left:0;right:0;top:94px;display:flex;justify-content:space-between;padding:0 2px;
   font-size:9px;color:rgba(255,255,255,.45);letter-spacing:-.02em;pointer-events:none}
 
@@ -333,14 +336,18 @@ body:not(.g3d) #venue{display:none}
 .g3d .stage-bg,.g3d .spot,.g3d .floor-light,.g3d .audience{display:none}
 .g3d .member{visibility:hidden}
 .g3d .pl-tube,.g3d .pl-collar,.g3d .pl-handle{background:none!important;box-shadow:none!important;border-color:transparent;animation:none!important}
-.g3d .pl-tube::after,.g3d .pl-hint,.g3d .pl-label{display:none!important}
+.g3d .pl-tube::after,.g3d .pl-hint{display:none!important}
 .g3d .pl-panel{border-color:transparent}
 .g3d .pl-btn{background:none!important;box-shadow:none!important;color:transparent}
-/* 色名の表示画面と、握る手の分だけ持ち手を長くする */
-.g3d .pl-game{--hv:clamp(190px,calc(100vh / var(--ui) - 300px),362px);bottom:0}
-.g3d .pl-game .pl-handle{height:var(--hv)}
-.g3d .pl-game .pl-panel{top:50px}
-.g3d .pl-game .pl-tube{height:clamp(200px,calc(100vh / var(--ui) - 100px - var(--hv)),540px)}
+/* ペンライトの形はどの画面でも同じ(光る部分500、持ち手322)。画面に合わせて、丸ごと --ps 倍にする。
+   持ち手の下の68は画面の外。正解して振り上げても、持ち手の終わりが見えない */
+.g3d .pl-game{--dip:68px;transform:scale(var(--ps));bottom:calc(var(--dip) * var(--ps) * -1)}
+.g3d .pl-game .pl-tube{height:500px}
+.g3d .pl-game .pl-handle{height:322px}
+/* 色の名前。目を動かさずに見くらべられるように、メンバーの頭の上の色名と同じ高さ(--tag。.ctag の bottom と同じ計算)で、ペンライトのすぐ左に出す。文字の大きさはペンライトと一緒に縮めない */
+.g3d .pl-game .pl-label{font-size:calc(15px * var(--ui) / var(--ps));top:auto;left:auto;right:calc(100% + .8em);--tag:calc((11vh + min(60vh,540px * var(--ui)) - 4px - 2px * var(--ui)) / var(--ps) + var(--dip));bottom:var(--tag);flex-direction:row;align-items:center;gap:.4em;height:2em;padding:0 .8em 0 .5em;border-radius:1em;background:rgba(10,8,22,.74);color:#fff;letter-spacing:.04em;white-space:nowrap}
+/* 縦長の画面は横に空きがないので、頭の上の色名より少し上で、ペンライトに重ねる */
+@media (max-width:759px) and (orientation:portrait){ .g3d .pl-game .pl-label{right:-.5em;bottom:calc(var(--tag) + 2.1em)} }
 .g3d .overlay.end{align-items:flex-end;padding-bottom:12vh} /* 並んだメンバーに文字を重ねない */
 .g3d .card{background:rgba(12,9,26,.62)}
 .g3d .hud .who,.g3d .hud .timer,.g3d .hud .count{text-shadow:0 0 8px #000,0 1px 3px #000}
@@ -542,6 +549,8 @@ const $ = id => document.getElementById(id);
 function fitUI(){
   const ui = Math.min(2, Math.max(1, Math.min(innerHeight/820, innerWidth/1100)));
   document.documentElement.style.setProperty('--ui', ui.toFixed(3));
+  /* ペンライトの拡大率。高さ820の画面で等倍。細長いスマホでは、メンバーにかからない太さまで */
+  document.documentElement.style.setProperty('--ps', Math.min(2, innerHeight/820, innerWidth/370).toFixed(3));
 }
 fitUI(); addEventListener('resize', fitUI);
 const rand = n => Math.floor(Math.random()*n);
