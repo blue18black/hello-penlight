@@ -1,6 +1,6 @@
 // scripts/update-members.mjs が自動で作るファイル。手で直しても次の更新で上書きされる
 window.HELLO = {
-  "updatedAt": "2026-12-28T15:51:15.818Z",
+  "updatedAt": "2027-01-01T01:50:55.948Z",
   "theme": {
     "primary": "#0080cb",
     "secondary": null
@@ -9,7 +9,7 @@ window.HELLO = {
     {
       "id": "morning",
       "slug": "morningmusume",
-      "name": "モーニング娘。'26",
+      "name": "モーニング娘。'27",
       "image": "images/groups/morning.webp?v=8f0194f8",
       "colors": {
         "primary": "#d92c1b",
@@ -181,7 +181,7 @@ window.HELLO = {
       "id": "juice",
       "slug": "juicejuice",
       "name": "Juice=Juice",
-      "image": "images/groups/juice.webp?v=aa59fc9e",
+      "image": "images/groups/juice.webp?v=a6b750d7",
       "colors": {
         "primary": "#7263aa",
         "secondary": "#edeaf6"
@@ -192,77 +192,77 @@ window.HELLO = {
           "name": "段原瑠々",
           "color": "オレンジ",
           "code": "#fc4c02",
-          "photo": "a2b3daa4"
+          "photo": "410a7f95"
         },
         {
           "id": "rei_inoue",
           "name": "井上玲音",
           "color": "ホワイト",
           "code": "#ffffff",
-          "photo": "fad44cf2"
+          "photo": "05f2eb52"
         },
         {
           "id": "yume_kudou",
           "name": "工藤由愛",
           "color": "ピンク",
           "code": "#f57eb6",
-          "photo": "7e8e4fb4"
+          "photo": "4e12db7b"
         },
         {
           "id": "riai_matsunaga",
           "name": "松永里愛",
           "color": "ロイヤルブルー",
           "code": "#0033a0",
-          "photo": "33651adc"
+          "photo": "e7df9ba1"
         },
         {
           "id": "ichika_arisawa",
           "name": "有澤一華",
           "color": "ライトブルー",
           "code": "#b9d9eb",
-          "photo": "9dba53c8"
+          "photo": "90cf41b2"
         },
         {
           "id": "risa_irie",
           "name": "入江里咲",
           "color": "ライトパープル",
           "code": "#c1a7e2",
-          "photo": "55834e3f"
+          "photo": "670073cd"
         },
         {
           "id": "kisaki_ebata",
           "name": "江端妃咲",
           "color": "デイジー",
           "code": "#fdda24",
-          "photo": "cb831090"
+          "photo": "42885044"
         },
         {
           "id": "sakura_ishiyama",
           "name": "石山咲良",
           "color": "パープル",
           "code": "#582c83",
-          "photo": "e0eaa403"
+          "photo": "0c638cc3"
         },
         {
           "id": "akari_endo",
           "name": "遠藤彩加里",
           "color": "ミントグリーン",
           "code": "#00c7b1",
-          "photo": "bfc27bd5"
+          "photo": "a1b73bcf"
         },
         {
           "id": "mifu_kawashima",
           "name": "川嶋美楓",
           "color": "ピュアレッド",
           "code": "#e70033",
-          "photo": "df2a8790"
+          "photo": "98c7dc7c"
         },
         {
           "id": "niina_hayashi",
           "name": "林仁愛",
           "color": "ブライトグリーン",
           "code": "#00b140",
-          "photo": "07e6509f"
+          "photo": "a5f48931"
         }
       ]
     },
